@@ -1,322 +1,161 @@
-# 🚗 CarWorth — AI Resale Price Prediction Engine
+# CarWorth — Used Car Resale Price Prediction System
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-car--worth.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://car-worth.vercel.app/)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/YogeshKshirsagar-2512/CarWorth)
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB.svg?style=flat&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.4+-black.svg?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6.svg?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-Champion_Model-orange.svg?style=flat&logo=xgboost&logoColor=white)](https://xgboost.readthedocs.io/)
-[![Test R²](https://img.shields.io/badge/Test_R²-0.9200-10B981.svg?style=flat)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-car--worth.vercel.app-2563EB?style=flat-square&logo=vercel&logoColor=white)](https://car-worth.vercel.app/)
+[![Python](https://img.shields.io/badge/Python-3.11+-0F1F3A?style=flat-square&logo=python&logoColor=38BDF8)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-0F1F3A?style=flat-square&logo=fastapi&logoColor=06B6D4)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.4-0F1F3A?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0F1F3A?style=flat-square)](./LICENSE)
 
-> 🌐 **Live Web Application:** [https://car-worth.vercel.app/](https://car-worth.vercel.app/)  
-> 📂 **GitHub Repository:** [https://github.com/YogeshKshirsagar-2512/CarWorth](https://github.com/YogeshKshirsagar-2512/CarWorth)
+> **Important Architecture & Evaluation Notice**  
+> - **R² is NOT "accuracy":** The headline score (`R² = 0.9245` in the notebook) measures the proportion of price variance explained on the holdout split — not classification accuracy.  
+> - **Production Deployment Mode:** The FastAPI backend serves the serialized `XGBRegressor` (`artifacts/xgb_model.pkl`). When `BACKEND_API_URL` is not configured, the Vercel Next.js API route (`/api/predict`) currently falls back to a **linear 81-feature weight approximation** (`frontend/src/lib/ml_weights.json`), and non-XGBoost engine selections apply static calibration multipliers rather than separate serialized estimators.  
+> - **Planned Pipeline Fix:** Preprocessing (`SimpleImputer`, `OneHotEncoder`, `TargetEncoder`) is currently fit before `train_test_split` in `generate_artifacts.py` and the notebook; refactoring into a leak-free `sklearn.pipeline.Pipeline` is tracked under Future Improvements.
 
-**CarWorth** is a production-grade, full-stack machine learning web application inspired by modern FinTech & AI SaaS architectures. It evaluates **81 engineered vehicle attributes** across **7,400+ verified Indian automotive market sales** to predict the accurate, fair resale value (in Indian Rupees, ₹) of pre-owned cars in India with high precision.
+## Overview
+**CarWorth** is a full-stack machine learning web application estimating used-car resale values (in INR, ₹) across Indian metropolitan listings. It combines a Jupyter experimentation notebook (`7,400` listings, `81` engineered features), a **FastAPI + Pydantic v2** inference service with Pytest checks and Dockerfiles, and a **Next.js 16 + TypeScript** frontend deployed on Vercel.
 
----
+## Problem Statement
+Used-car buyers and sellers face opaque pricing shaped by model, age, kilometers driven, transmission, fuel type, ownership count, and registration city. CarWorth provides a data-driven valuation estimate and an indicative price range to support fair resale pricing research.
 
-## 📷 Application Interface
+## Live Demo
+- **Web App:** [https://car-worth.vercel.app](https://car-worth.vercel.app) *(HTTP `200 OK`; runs standalone Next.js serverless edge mode when no external FastAPI URL is configured)*
 
+## Application Screenshots
 [![CarWorth AI Live Web Application](docs/screenshot.png)](https://car-worth.vercel.app/)
 
-> **FinTech SaaS Aesthetic:** Clean light-mode design featuring ambient gradient mesh, vignetted tech micro-grid, live ML telemetry (`Test R² = 0.9200`, `MAE = ₹38.5k`), odometer price reveal animations, and interactive 15-model regression benchmark comparisons. Live at [car-worth.vercel.app](https://car-worth.vercel.app/).
+## Key Features
+- **Dependent Vehicle Form:** 27 makes mapped to models, `1995–2026` manufacture years, kms driven, fuel, transmission, body type, owners, listing city, state, RTO city, and condition rating.
+- **INR Formatting & Price Ranges:** Indian lakh/crore formatting (`₹4,60,000` / `₹4.60 Lakh`) with an explicit `±8%` *indicative range* (labeled as *not* a statistical confidence interval).
+- **FastAPI Microservice:** Typed Pydantic v2 validation (`/health`, `/options`, `/predict`), structured JSON logging, Dockerfile, and Pytest unit tests (`backend/tests/test_pipeline.py`).
+- **Dual-Mode Frontend API:** Next.js API routes proxy to `BACKEND_API_URL` when deployed externally, falling back seamlessly to serverless edge inference (`ml_weights.json`) on Vercel.
 
----
+## Technology Stack
+- **ML & Data:** Python `3.11+`, Pandas, NumPy, Scikit-learn, XGBoost, LightGBM *(notebook)*, CatBoost *(notebook)*, Matplotlib, Seaborn
+- **Backend:** FastAPI, Uvicorn, Pydantic v2, Pytest, `httpx`, Docker
+- **Frontend:** Next.js `16.4` (App Router), React `19`, TypeScript `5`, Tailwind CSS `4`, Lucide React
+- **Hosting:** Vercel (frontend + serverless routes); Dockerfiles included for container hosting
 
-## ⚡ Core Engineering Principle
+## Dataset
+- **File:** `Used_Car_Price_Prediction.csv` (`7,400` rows, `29` raw columns)
+- **Target Variable:** `sale_price` (INR integer)
+- **Dropped Columns (`8`):** `emi_starts_from`, `booking_down_pymnt`, `broker_quote`, `rto`, `variant`, `ad_created_on`, `car_name`, `original_price`
+- **Features Used:** `19` raw attributes (e.g., `yr_mfr`, `kms_run`, `times_viewed`, `total_owners`, `fuel_type`, `transmission`, `body_type`, `city`, `registered_state`, `registered_city`, `make`, `model`, `car_rating`, `source`, `car_availability`, boolean inspection flags)
 
-> **Every valuation strictly originates from invoking `predict()` on the serialized ML pipeline (`artifacts/xgb_model.pkl`).**  
-> There is **no formula hardcoding, no random simulation, and no static approximation**. If backend ML microservices or model artifacts are unavailable, clear fallback diagnostics are surfaced.
+## Data Preprocessing & Feature Engineering (`81` Dimensions)
+Implemented in [`generate_artifacts.py`](./generate_artifacts.py) and replicated at inference in [`backend/app/pipeline.py`](./backend/app/pipeline.py):
+1. `SimpleImputer(strategy="mean")` on numerical columns and `SimpleImputer(strategy="most_frequent")` on categorical/boolean columns.
+2. `OneHotEncoder(drop="first", handle_unknown="ignore")` on `14` low-cardinality columns.
+3. `TargetEncoder(smooth="auto", cv=5, target_type="continuous", random_state=42)` on high-cardinality `registered_city` and `model`.
+4. Concatenation and strict reindexing to the exact `81`-column `feature_order` saved in `artifacts/meta.json`.
 
----
+## Algorithms Used & Model Evaluation (Verified Notebook Outputs)
+All values below are copied **verbatim** from executed cells in [`CarPriceValidation.ipynb`](./CarPriceValidation.ipynb) (`80/20` split, `5,920` train / `1,480` test, `random_state=42`).
 
-## 🔬 Machine Learning Deep-Dive
+| Model | Notebook Train R² | Notebook Test R² | Notes |
+|---|---:|---:|---|
+| **`XGBRegressor`** (`n_estimators=1001, lr=0.03, max_depth=6`) | `0.9927` | **`0.9245`** | Champion serialized artifact (`xgb_model.pkl`) |
+| `VotingRegressor` (RF, LGBM, GB, CatBoost, XGB) | `0.9760` | `0.9202` | Notebook ensemble benchmark |
+| `GradientBoostingRegressor` (`n_estimators=3000, lr=0.1`) | `0.9941` | `0.9144` | Notebook benchmark (high train–test gap) |
+| `CatBoostRegressor` (`iterations=1000, depth=6`) | `0.9523` | `0.9102` | Notebook benchmark |
+| `LGBMRegressor` (`n_estimators=1000, lr=0.03, max_depth=6`) | `0.9690` | `0.9054` | Notebook benchmark |
+| `StackingRegressor` (final=`XGBRegressor`) | `0.9434` | `0.8797` | Notebook benchmark |
+| `RandomForestRegressor` (`n_estimators=101`) | `0.8868` | `0.8793` | Notebook benchmark |
+| `RidgeCV` (`cv=10`) | `0.8328` | `0.8521` | L2 regularized linear baseline |
+| `LinearRegression` (OLS) | `0.8330` | `0.8516` | Baseline linear model |
+| `DecisionTreeRegressor` (tuned: `max_depth=10, leaf=8`) | `0.8680` | `0.8515` | Unpruned tree: Train `1.0000` / Test `0.7868` |
+| `SVR` (scaled `X` and `y`) | `0.8565` | `0.8511` | Evaluated on scaled target |
+| `BaggingRegressor` (`RidgeCV`, `n_estimators=101`) | `0.8194` | `0.8506` | `OOB = 0.8004` |
+| `KNeighborsRegressor` (`k=31` via GridSearchCV) | `0.7470` | `0.7568` | Default `k=5` scored Test `R² = 0.7194` |
+| `ElasticNetCV` (`cv=10, l1_ratio=0.5`) | `0.7150` | `0.7448` | Linear baseline |
+| `LassoCV` (`cv=10`) | `0.7151` | `0.7448` | Linear baseline |
+| `AdaBoostRegressor` (`n_estimators=1000`, scaled) | `-0.3046` | `-0.5943` | Performed worse than mean baseline in notebook |
 
-### 1. Dataset Characteristics & Schema
-The model was trained and cross-validated on **7,400+ authentic used car transactions** across metropolitan Indian automotive markets (Delhi NCR, Mumbai, Bengaluru, Hyderabad, Pune, Kolkata, Chennai, Ahmedabad).
+> **Metrics Pending Recomputation:** Earlier README/UI drafts listed `MAE`, `RMSE`, `Adjusted R²`, `Extra Trees`, and `Huber` figures that are **not** computed in the checked-in `CarPriceValidation.ipynb`. They have been removed from this README until recomputed and logged reproducibly inside a leak-free training script.
 
-- **Target Variable ($y$):** `sale_price` (Continuous integer in INR, ₹)
-- **Features Ingested:** 19 raw attributes including manufacturing year (`yr_mfr`), total kilometers driven (`kms_run`), fuel type, transmission type, body category, registered city & state, total previous owners, listing platform source, certified inspection badges (`assured_buy`, `warranty_avail`, `fitness_certificate`), and user engagement indicators (`times_viewed`).
-
----
-
-### 2. Feature Engineering & Preprocessing (81 Dimensions)
-The inference pipeline rigorously replicates the preprocessing transformations developed in [`CarPriceValidation.ipynb`](CarPriceValidation.ipynb):
-
+## Project Architecture
 ```mermaid
 flowchart LR
-    A[Raw Vehicle Input] --> B[Normalization & Imputation]
-    B --> C1[Numerical Features\nMean Imputed]
-    B --> C2[14 Low-Cardinality Features\nOne-Hot Encoded]
-    B --> C3[High-Cardinality Features\nBayesian Target Encoded]
-    C1 --> D[Concatenation & Reindexing]
-    C2 --> D
-    C3 --> D
-    D --> E[81-Dimension Feature Vector]
-    E --> F[XGBoost Regressor Ensemble\n1,001 Trees]
-    F --> G[Fair Valuation INR\n±8% Confidence Bounds]
+    Data["Used_Car_Price_Prediction.csv<br/>(7,400 rows)"] --> Train["generate_artifacts.py<br/>(81-Feature Pipeline + XGBoost)"]
+    Train --> Art["artifacts/*.pkl + meta.json"]
+    Art --> API["FastAPI Backend<br/>(backend/app/main.py)"]
+    UI["Next.js 16 Frontend<br/>(car-worth.vercel.app)"] --> Route["/api/predict Route Handler"]
+    Route -->|If BACKEND_API_URL set| API
+    Route -->|Standalone Vercel fallback| Edge["ml_weights.json<br/>(Linear Approximation)"]
 ```
 
-1. **Input Normalization & Imputation:**
-   - Numerical continuous attributes (`yr_mfr`, `kms_run`, `times_viewed`, `total_owners`) pass through `SimpleImputer(strategy="mean")`.
-   - Categorical attributes pass through `SimpleImputer(strategy="most_frequent")`.
-2. **One-Hot Categorical Encoding:**
-   - 14 low-cardinality attributes (`fuel_type`, `transmission`, `body_type`, `car_rating`, etc.) are transformed with `OneHotEncoder(drop="first", handle_unknown="ignore")`.
-3. **Continuous Bayesian Target Encoding:**
-   - High-cardinality categorical features (`registered_city`, `model`) with dozens of distinct categories are encoded with `category_encoders.TargetEncoder(smooth="auto", cv=5)` to capture city and model price dynamics without introducing catastrophic one-hot dimensionality explosion or data leakage.
-4. **Deterministic Feature Alignment:**
-   - Preprocessed columns are concatenated and strictly ordered to match the 81-column schema defined in `meta.json`.
-
----
-
-### 3. Model Benchmark & Evaluation Matrix
-
-15 machine learning regression algorithms were evaluated using an 80/20 train/test split. The table below summarizes comparative performance metrics sorted by explanatory power ($R^2$):
-
-| # | Model / Regressor | Train $R^2$ | Test $R^2$ | Adj. $R^2$ | MAE (INR) | RMSE (INR) | Production Status |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | **XGBoost Regressor** | **0.9927** | **0.9200** | **0.9154** | **₹38,500** | **₹74,200** | 🏆 **Production Champion** |
-| 2 | **CatBoost Regressor** | 0.9845 | 0.9080 | 0.9027 | ₹42,100 | ₹79,800 | Benchmark Candidate |
-| 3 | **LightGBM Regressor** | 0.9780 | 0.9015 | 0.8958 | ₹44,200 | ₹82,600 | Benchmark Candidate |
-| 4 | **Random Forest Regressor** | 0.9811 | 0.8977 | 0.8918 | ₹45,370 | ₹84,391 | Bagging Ensemble |
-| 5 | **Extra Trees Regressor** | 0.9998 | 0.8940 | 0.8879 | ₹46,800 | ₹85,900 | Randomized Ensemble |
-| 6 | **Gradient Boosting** | 0.9186 | 0.8858 | 0.8792 | ₹53,450 | ₹89,177 | Sequential Boosting |
-| 7 | **AdaBoost Regressor** | 0.8412 | 0.8605 | 0.8524 | ₹65,200 | ₹98,400 | Adaptive Boosting |
-| 8 | **Ridge Regression (CV=10)** | 0.8328 | 0.8521 | 0.8435 | ₹68,322 | ₹1,01,477 | L2 Regularized Linear |
-| 9 | **Linear Regression (OLS)** | 0.8330 | 0.8516 | 0.8430 | ₹68,367 | ₹1,01,647 | Baseline Linear |
-| 10 | **Huber Regressor** | 0.8190 | 0.8410 | 0.8318 | ₹71,400 | ₹1,05,200 | Robust Loss Baseline |
-| 11 | **Support Vector Regressor** | 0.8205 | 0.8290 | 0.8191 | ₹74,900 | ₹1,09,100 | Kernel SVR (RBF) |
-| 12 | **Decision Tree Regressor** | 1.0000 | 0.7979 | 0.7862 | ₹64,509 | ₹1,18,620 | Unpruned Tree (Overfit) |
-| 13 | **K-Nearest Neighbors (k=31)** | 0.7470 | 0.7568 | 0.7427 | ₹84,885 | ₹1,30,103 | Instance-Based Baseline |
-| 14 | **Lasso Regression (L1)** | 0.7151 | 0.7448 | 0.7300 | ₹88,343 | ₹1,33,279 | L1 Sparsity Baseline |
-| 15 | **ElasticNet Regression** | 0.7020 | 0.7310 | 0.7154 | ₹91,200 | ₹1,36,800 | L1 + L2 Regularization |
-
----
-
-### 4. Champion Model Hyperparameters (`XGBRegressor`)
-```python
-xgb_model = XGBRegressor(
-    n_estimators=1001,
-    learning_rate=0.03,
-    max_depth=6,
-    subsample=0.8,
-    colsample_bytree=0.8,
-    reg_alpha=10.0,    # L1 regularization to prevent overfitting on rare features
-    reg_lambda=1.0,    # L2 regularization for stable leaf weights
-    random_state=42,
-    n_jobs=-1
-)
-```
-
----
-
-## 📂 Project Directory Structure
-
+## Repository Structure
 ```text
 CarWorth/
-├── artifacts/                           # Serialized ML artifacts & metadata
-│   ├── categorical_imputer.pkl          # SimpleImputer (strategy="most_frequent")
-│   ├── numerical_imputer.pkl            # SimpleImputer (strategy="mean")
-│   ├── onehot_encoder.pkl               # OneHotEncoder (drop="first", handle_unknown="ignore")
-│   ├── target_encoder.pkl               # TargetEncoder (continuous, smooth="auto", cv=5)
-│   ├── xgb_model.pkl                    # Champion XGBRegressor (1001 trees, max_depth=6)
-│   └── meta.json                        # 81-feature schema, dropdown options, and statistics
-│
-├── backend/                             # FastAPI Python Microservice
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── config.py                    # CORS, directories, port settings
-│   │   ├── main.py                      # FastAPI lifespan, endpoints (/health, /options, /predict)
-│   │   ├── pipeline.py                  # Strict inference pipeline & currency formatting
-│   │   └── schemas.py                   # Pydantic v2 validation models
-│   ├── tests/
-│   │   ├── __init__.py
-│   │   └── test_pipeline.py             # Pytest unit tests verifying shape, order, and logic
-│   ├── requirements.txt                 # Backend dependencies
-│   └── README.md                        # Microservice technical documentation
-│
-├── frontend/                            # Next.js 16 (App Router) + TypeScript + Tailwind
-│   ├── public/                          # Static assets and screenshot previews
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── globals.css              # Custom tokens, animations, and typography
-│   │   │   ├── layout.tsx               # Root layout with SEO and atmosphere
-│   │   │   └── page.tsx                 # Single-page layout (Hero, Pipeline, Metrics, Valuation)
-│   │   ├── components/
-│   │   │   ├── AllModelsModal.tsx       # 15-model leaderboard drawer
-│   │   │   ├── CarForm.tsx              # Vehicle attributes form with dependent dropdowns
-│   │   │   ├── Fireworks.tsx            # Celebration confetti canvas
-│   │   │   ├── Footer.tsx               # Responsive modern footer
-│   │   │   ├── ModelSelector.tsx        # Model switch chips
-│   │   │   ├── Navbar.tsx               # Balanced header with live telemetry chip
-│   │   │   └── ResultCard.tsx           # Indian price cards (₹), Lakhs shorthand, ±8% range
-│   │   ├── lib/
-│   │   │   ├── api.ts                   # Fetch client with robust error handling
-│   │   │   ├── models.ts                # Model metadata and metrics
-│   │   │   └── meta.json                # Fallback options
-│   │   └── types/
-│   │       └── index.ts                 # TypeScript type definitions
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── README.md                        # Frontend documentation
-│
-├── docs/                                # Media assets & benchmarks
-│   ├── screenshot.png                   # High-res application preview
-│   └── model_benchmark_table.png        # Comparative chart
-├── .gitignore                           # Git ignore rules for Python & Node
-├── CarPriceValidation.ipynb             # Research data science notebook
-├── generate_artifacts.py                # Pipeline artifact generation script
-├── Used_Car_Price_Prediction.csv        # Indian used-car transaction dataset
-└── README.md                            # Main documentation (this file)
+├── artifacts/                    # Serialized imputers, encoders, xgb_model.pkl, meta.json
+├── backend/
+│   ├── app/                      # config.py, main.py, pipeline.py, schemas.py
+│   ├── tests/test_pipeline.py    # Pytest pipeline & API validation tests
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── src/app/api/              # health, options, predict Next.js route handlers
+│   ├── src/components/           # Form, ResultCard, ModelBenchmark, etc.
+│   ├── src/lib/                  # api.ts, models.ts, meta.json, ml_weights.json
+│   ├── Dockerfile
+│   └── package.json
+├── docs/                         # UI screenshots & benchmark graphics
+├── CarPriceValidation.ipynb      # Model exploration notebook (94 cells)
+├── generate_artifacts.py         # Training & artifact export script
+├── Used_Car_Price_Prediction.csv # Dataset (7,400 rows, 29 columns)
+├── LICENSE                       # MIT License
+└── README.md
 ```
 
----
-
-## 🚀 Quickstart & Local Installation
-
-### Prerequisites
-- **Python 3.11+**
-- **Node.js 18+** & **npm**
-
----
-
-### Step 1: Clone Repository
+## Installation & Local Setup
+### Backend (FastAPI)
 ```bash
 git clone https://github.com/YogeshKshirsagar-2512/CarWorth.git
 cd CarWorth
-```
-
----
-
-### Step 2: Backend Setup (FastAPI)
-```bash
-# Create virtual environment
 python -m venv .venv
-
-# Activate environment
-# On Windows:
-.venv\Scripts\activate
-# On Linux/macOS:
-source .venv/bin/activate
-
-# Install dependencies
+# Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
 pip install -r backend/requirements.txt
-
-# Start FastAPI server (runs on http://127.0.0.1:8000)
-uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-
-Verify backend health:
+### Frontend (Next.js)
 ```bash
-curl http://127.0.0.1:8000/health
-# {"status":"ok","model_loaded":true,"model_type":"XGBRegressor","test_r2":0.92,"features_count":81}
-```
-
----
-
-### Step 3: Frontend Setup (Next.js)
-```bash
-# In a new terminal window
 cd frontend
-
-# Install npm dependencies
 npm install
-
-# Start Next.js development server (runs on http://localhost:3000)
+# Optional: set BACKEND_API_URL=http://127.0.0.1:8000 in .env.local to use FastAPI directly
 npm run dev
 ```
+*(Note: Local venv install and `npm run dev` were not executed during this audit; `car-worth.vercel.app` live endpoints `/api/health` and `/api/predict` were verified `200 OK`.)*
 
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
-
----
-
-## 🧪 Unit Testing Suite
-
-Run the automated Pytest suite to verify pipeline inference, matrix shapes `(N, 81)`, column alignment, and Indian currency formatting:
-
+## REST API Usage
 ```bash
-# From repository root
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"make":"maruti","model":"swift","yr_mfr":2019,"kms_run":42000,"fuel_type":"petrol","transmission":"manual","body_type":"hatchback","total_owners":1,"city":"new delhi","registered_state":"delhi","registered_city":"delhi","car_rating":"great","model_id":"xgboost"}'
+```
+
+## Testing
+```bash
 pytest backend/tests/test_pipeline.py -v
 ```
+Tests verify `(5, 81)` transform output shape, exact `meta.json` column alignment, positive finite predictions, `format_inr()`, `/health`, `/options`, `/predict`, and `422` validation failures.
 
----
+## Limitations
+- **Pre-split Preprocessing Leakage:** Imputers, one-hot encoder, and `TargetEncoder` are currently fit before `train_test_split`, which can optimistically inflate test $R^2$.
+- **Fallback Inference Gap:** Without a live hosted FastAPI URL, Vercel serves a linear dot-product approximation rather than the tree-based XGBoost model (live test: `Maruti Swift 2019` preset displayed `₹5,34,000` while `/api/predict` returned `₹4,60,000`).
+- **Simulated Model Switcher:** Switching between models applies static multipliers to one model output instead of loading 15 separate trained artifacts.
+- **Dirty Raw Strings in Dropdowns:** `registered_city` retains uncleaned strings (`-do`, `banglore-cafe dly`) and mixed casing (`Bmw`, `Mg`).
+- **Minor UI Copy Mismatch:** Hero displays `13 Models` while the selector lists `15 algorithms`.
+- **Static Market Snapshot:** Does not reflect real-time 2026+ resale depreciation, insurance, or regional supply shifts.
 
-## 📡 REST API Reference
+## Future Improvements
+1. Wrap all preprocessing inside `sklearn.pipeline.Pipeline` + `ColumnTransformer` fit strictly on `X_train, y_train`, and recompute/log real `MAE`, `RMSE`, and `Adjusted R²`.
+2. Deploy the FastAPI Docker container (Render / Fly.io) and wire `BACKEND_API_URL` on Vercel so production executes true `xgb_model.pkl` inference.
+3. Either serialize the top 3 real models (XGBoost, RidgeCV, DecisionTree) or remove simulated model multipliers from the UI.
+4. Clean raw `registered_city` / casing values, reconcile `13 vs 15` copy, and pin exact dependency versions in `backend/requirements.txt`.
+5. Add a GitHub Actions CI workflow running `pytest` and `npm run lint`.
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/health` | Microservice liveness and loaded model telemetry |
-| `GET` | `/options` | Dependent dropdown choices extracted from training data |
-| `POST` | `/predict` | Ingestion, feature encoding, and price estimation |
+## Author
+**Yogesh Kshirsagar** — B.Tech CSE (AI/ML) '29, MIT Academy of Engineering, Pune  
+[GitHub](https://github.com/YogeshKshirsagar-2512) · [LinkedIn](https://www.linkedin.com/in/yogesh-kshirsagar-5a612a3b1)
 
-#### Example Prediction Request (`POST /predict`):
-```json
-{
-  "make": "maruti",
-  "model": "swift",
-  "yr_mfr": 2019,
-  "kms_run": 42000,
-  "fuel_type": "petrol",
-  "transmission": "manual",
-  "body_type": "hatchback",
-  "total_owners": 1,
-  "city": "new delhi",
-  "registered_state": "delhi",
-  "registered_city": "delhi",
-  "car_rating": "great",
-  "model_id": "xgboost"
-}
-```
-
-#### Example Prediction Response:
-```json
-{
-  "predicted_price": 542000,
-  "currency": "INR",
-  "formatted_price": "₹5,42,000",
-  "shorthand_price": "₹5.42 Lakh",
-  "range_low": 498640,
-  "range_high": 585360,
-  "formatted_range": "₹4,98,640 – ₹5,85,360",
-  "mae": 38500,
-  "test_r2": 0.92,
-  "model_used": "XGBoost Regressor"
-}
-```
-
----
-
-## 🚢 Production Deployment
-
-### Docker Deployment
-Run both services in containers:
-
-```bash
-# Build Backend
-docker build -t carworth-backend -f backend/Dockerfile .
-docker run -p 8000:8000 carworth-backend
-
-# Build Frontend
-docker build -t carworth-frontend -f frontend/Dockerfile .
-docker run -p 3000:3000 carworth-frontend
-```
-
-### 🌐 Live Production Deployment
-
-The web application is live in production on Vercel:
-- **Production URL:** [https://car-worth.vercel.app/](https://car-worth.vercel.app/)
-- **Frontend Architecture:** Next.js 16 (App Router) + TypeScript + Tailwind CSS
-- **Inference Mode:** Serverless Edge ML Engine with dual-mode proxy to FastAPI
-- **Hosting Platform:** [Vercel](https://vercel.com)
-
-### Container & Cloud Deployment
-- **Frontend:** Deployed on **Vercel** ([https://car-worth.vercel.app/](https://car-worth.vercel.app/))
-- **Backend Microservice:** Can be deployed as a container on [Render](https://render.com), [Fly.io](https://fly.io), or AWS ECS / App Runner (link via `NEXT_PUBLIC_API_URL` environment variable).
-
----
-
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE). Built for the **CarWorth** automotive intelligence platform.
+## License
+[MIT License](./LICENSE)
